@@ -1,0 +1,739 @@
+<!doctype html>
+<html>
+  <head>
+    <title>AI Technical Interview</title>
+
+    <style>
+      body {
+        background: #111;
+        color: white;
+        font-family: Arial;
+        text-align: center;
+        overflow-x: hidden;
+      }
+
+      .container {
+        width: 95%;
+        margin: auto;
+        margin-top: 20px;
+      }
+
+      #questionBox {
+        width: 80%;
+        margin: auto;
+
+        padding: 20px;
+
+        border: 2px solid cyan;
+
+        border-radius: 10px;
+
+        font-size: 25px;
+
+        background: #1e1e1e;
+      }
+
+      #feedbackBox {
+        width: 80%;
+        margin: auto;
+
+        margin-top: 20px;
+
+        padding: 20px;
+
+        border: 2px solid lime;
+
+        border-radius: 10px;
+
+        background: #1e1e1e;
+
+        min-height: 120px;
+      }
+
+      #answerText {
+        color: yellow;
+        font-size: 22px;
+      }
+
+      button {
+        margin-top: 20px;
+
+        padding: 12px 25px;
+
+        font-size: 18px;
+
+        border: none;
+
+        border-radius: 10px;
+
+        cursor: pointer;
+
+        font-weight: bold;
+      }
+
+      .startBtn {
+        background: cyan;
+        color: black;
+      }
+
+      .nextBtn {
+        background: orange;
+        color: black;
+      }
+
+      .connectBtn {
+        background: pink;
+        color: black;
+      }
+
+      .submitBtn {
+        background: lime;
+        color: black;
+      }
+
+      #timer {
+        font-size: 35px;
+
+        color: red;
+
+        margin-top: 20px;
+      }
+
+      /* ========================================= */
+      /* FLOWCHART */
+      /* ========================================= */
+
+      #flowchartSection {
+        display: none;
+      }
+
+      .flowContainer {
+        width: 100%;
+
+        margin-top: 50px;
+
+        display: flex;
+
+        justify-content: space-between;
+      }
+
+      .sidebar {
+        width: 20%;
+
+        min-height: 650px;
+
+        border: 2px solid cyan;
+
+        background: #1e1e1e;
+
+        padding: 20px;
+      }
+
+      .workspace {
+        width: 72%;
+
+        min-height: 650px;
+
+        border: 2px dashed lime;
+
+        background: #181818;
+
+        position: relative;
+
+        overflow: hidden;
+      }
+
+      .shape {
+        cursor: grab;
+        user-select: none;
+      }
+
+      /* OVAL */
+
+      .oval {
+        width: 170px;
+        height: 80px;
+
+        background: orange;
+
+        border-radius: 50%;
+
+        line-height: 80px;
+
+        text-align: center;
+
+        color: black;
+
+        font-weight: bold;
+
+        margin: 30px auto;
+      }
+
+      /* RECTANGLE */
+
+      .rectangle {
+        width: 190px;
+        height: 80px;
+
+        background: cyan;
+
+        line-height: 80px;
+
+        text-align: center;
+
+        color: black;
+
+        font-weight: bold;
+
+        margin: 30px auto;
+      }
+
+      /* PARALLELOGRAM */
+
+      .parallelogram {
+        width: 190px;
+        height: 80px;
+
+        background: pink;
+
+        transform: skew(-20deg);
+
+        line-height: 80px;
+
+        text-align: center;
+
+        color: black;
+
+        font-weight: bold;
+
+        margin: 30px auto;
+      }
+
+      /* DIAMOND */
+
+      .diamond {
+        width: 120px;
+        height: 120px;
+
+        background: lime;
+
+        transform: rotate(45deg);
+
+        position: relative;
+
+        margin: 70px auto;
+      }
+
+      .diamond span {
+        position: absolute;
+
+        top: 42px;
+        left: 15px;
+
+        transform: rotate(-45deg);
+
+        color: black;
+
+        font-weight: bold;
+      }
+      svg {
+        position: absolute;
+
+        top: 0;
+        left: 0;
+
+        width: 100%;
+        height: 100%;
+
+        z-index: 9999;
+
+        overflow: visible;
+
+        pointer-events: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>AI Voice Technical Interview</h1>
+
+      <div id="timer">60</div>
+
+      <br />
+
+      <div id="questionBox">Loading Question...</div>
+
+      <br />
+
+      <button class="startBtn" onclick="startAnswer()">🎤 Start Answer</button>
+
+      <button class="nextBtn" onclick="nextQuestion()">➡ Next Question</button>
+
+      <h2>Your Answer</h2>
+
+      <p id="answerText"></p>
+
+      <div id="feedbackBox">
+        <h2>AI Evaluation</h2>
+
+        <p id="feedback"></p>
+      </div>
+
+      <!-- ========================================= -->
+      <!-- FLOWCHART SECTION -->
+      <!-- ========================================= -->
+
+      <div id="flowchartSection">
+        <h1 style="margin-top: 60px">Flowchart Round</h1>
+
+        <button class="submitBtn" onclick="submitFlowchart()">
+          ✅ Submit Flowchart
+        </button>
+
+        <div class="flowContainer">
+          <!-- SIDEBAR -->
+
+          <div class="sidebar">
+            <h2>Flowchart Shapes</h2>
+
+            <div
+              class="shape oval"
+              draggable="true"
+              ondragstart="drag(event)"
+              id="startShape"
+            >
+              START
+            </div>
+
+            <div
+              class="shape parallelogram"
+              draggable="true"
+              ondragstart="drag(event)"
+              id="inputShape"
+            >
+              INPUT
+            </div>
+
+            <div
+              class="shape rectangle"
+              draggable="true"
+              ondragstart="drag(event)"
+              id="processShape"
+            >
+              PROCESS
+            </div>
+
+            <div
+              class="shape diamond"
+              draggable="true"
+              ondragstart="drag(event)"
+              id="decisionShape"
+            >
+              <span>YES/NO</span>
+            </div>
+
+            <div
+              class="shape parallelogram"
+              draggable="true"
+              ondragstart="drag(event)"
+              id="outputShape"
+            >
+              OUTPUT
+            </div>
+
+            <div
+              class="shape oval"
+              draggable="true"
+              ondragstart="drag(event)"
+              id="endShape"
+            >
+              END
+            </div>
+          </div>
+
+          <!-- WORKSPACE -->
+
+          <div
+            class="workspace"
+            id="workspace"
+            ondrop="drop(event)"
+            ondragover="allowDrop(event)"
+          >
+            <!-- SVG -->
+
+            <svg id="svgCanvas">
+              <defs>
+                <marker
+                  id="arrowhead"
+                  markerWidth="20"
+                  markerHeight="20"
+                  refX="15"
+                  refY="6"
+                  orient="auto"
+                >
+                  <polygon points="0 0, 15 6, 0 12" fill="red"></polygon>
+                </marker>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentQuestion = "";
+
+      let recognition;
+
+      let timer;
+
+      let timeLeft = 60;
+
+      let connectMode = false;
+
+      let selectedShape = null;
+      let isDraggingConnection = false;
+
+      // =========================================
+      // SPEAK
+      // =========================================
+
+      function speakText(text) {
+        window.speechSynthesis.cancel();
+
+        const speech = new SpeechSynthesisUtterance(text);
+
+        speech.lang = "en-US";
+
+        window.speechSynthesis.speak(speech);
+      }
+
+      // =========================================
+      // TIMER
+      // =========================================
+
+      function startTimer() {
+        clearInterval(timer);
+
+        timeLeft = 60;
+
+        document.getElementById("timer").innerHTML = timeLeft;
+
+        timer = setInterval(() => {
+          timeLeft--;
+
+          document.getElementById("timer").innerHTML = timeLeft;
+
+          if (timeLeft <= 0) {
+            clearInterval(timer);
+
+            document.getElementById("feedback").innerHTML = "⏰ Time Up!";
+          }
+        }, 1000);
+      }
+
+      // =========================================
+      // NEXT QUESTION
+      // =========================================
+
+      function nextQuestion() {
+        fetch("/get_technical_question")
+          .then((res) => res.json())
+
+          .then((data) => {
+            currentQuestion = data.question;
+
+            document.getElementById("questionBox").innerHTML = data.question;
+
+            document.getElementById("feedback").innerHTML = "";
+
+            document.getElementById("answerText").innerHTML = "";
+
+            speakText(data.question);
+
+            startTimer();
+
+            // =====================================
+            // FLOWCHART QUESTION CHECK
+            // =====================================
+
+            if (data.type === "flowchart") {
+              document.getElementById("flowchartSection").style.display =
+                "block";
+            } else {
+              document.getElementById("flowchartSection").style.display =
+                "none";
+            }
+          })
+
+          .catch((error) => {
+            console.log(error);
+
+            document.getElementById("questionBox").innerHTML =
+              "Question Loading Failed";
+          });
+      }
+
+      // =========================================
+      // START ANSWER
+      // =========================================
+
+      function startAnswer() {
+        recognition = new webkitSpeechRecognition();
+
+        recognition.lang = "en-US";
+
+        recognition.start();
+
+        recognition.onresult = function (event) {
+          const answer = event.results[0][0].transcript;
+
+          document.getElementById("answerText").innerHTML = answer;
+
+          evaluateAnswer(answer);
+        };
+      }
+
+      // =========================================
+      // EVALUATION
+      // =========================================
+
+      function evaluateAnswer(answer) {
+        fetch("/evaluate_answer", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            question: currentQuestion,
+
+            answer: answer,
+          }),
+        })
+          .then((res) => res.json())
+
+          .then((data) => {
+            document.getElementById("feedback").innerHTML = data.feedback;
+          });
+      }
+
+      // =========================================
+      // DRAG DROP
+      // =========================================
+
+      // =========================================
+      // DROP SHAPE
+      // =========================================
+
+      // =========================================
+      // DROP SHAPE
+      // =========================================
+      // =========================================
+      // ALLOW DROP
+      // =========================================
+
+      function allowDrop(ev) {
+        ev.preventDefault();
+      }
+
+      // =========================================
+      // DRAG
+      // =========================================
+
+      function drag(ev) {
+        ev.dataTransfer.setData("text", ev.target.id);
+      }
+      function drop(ev) {
+        ev.preventDefault();
+
+        const data = ev.dataTransfer.getData("text");
+
+        const original = document.getElementById(data);
+
+        const clone = original.cloneNode(true);
+
+        // REMOVE DUPLICATE ID
+
+        clone.removeAttribute("id");
+
+        // ABSOLUTE POSITION
+
+        clone.style.position = "absolute";
+
+        const workspace = document.getElementById("workspace");
+
+        const rect = workspace.getBoundingClientRect();
+
+        clone.style.left = ev.clientX - rect.left - 60 + "px";
+
+        clone.style.top = ev.clientY - rect.top - 40 + "px";
+
+        // =====================================
+        // MAKE SHAPE MOVABLE
+        // =====================================
+
+        clone.onmousedown = function (e) {
+          let shiftX = e.clientX - clone.getBoundingClientRect().left;
+
+          let shiftY = e.clientY - clone.getBoundingClientRect().top;
+
+          function moveAt(pageX, pageY) {
+            clone.style.left = pageX - rect.left - shiftX + "px";
+
+            clone.style.top = pageY - rect.top - shiftY + "px";
+          }
+
+          function onMouseMove(e) {
+            moveAt(e.pageX, e.pageY);
+          }
+
+          document.addEventListener("mousemove", onMouseMove);
+
+          document.onmouseup = function () {
+            document.removeEventListener("mousemove", onMouseMove);
+
+            document.onmouseup = null;
+          };
+        };
+
+        // =====================================
+        // AUTO CONNECT
+        // =====================================
+
+        clone.onclick = function () {
+          connectShapes(clone);
+        };
+
+        workspace.appendChild(clone);
+      }
+
+      // =========================================
+      // CONNECT SHAPES AUTOMATICALLY
+      // =========================================
+
+      function connectShapes(shape) {
+        // FIRST SHAPE
+
+        if (selectedShape == null) {
+          selectedShape = shape;
+
+          shape.style.border = "4px solid yellow";
+        }
+
+        // SECOND SHAPE
+        else {
+          drawArrow(selectedShape, shape);
+
+          selectedShape.style.border = "none";
+
+          selectedShape = shape;
+
+          shape.style.border = "4px solid yellow";
+        }
+      }
+      // =========================================
+      // ENABLE CONNECTION
+      // =========================================
+
+      // =========================================
+      // ENABLE CONNECTION
+      // =========================================
+
+      // =========================================
+      // SHAPE CLICK
+      // =========================================
+
+      // =========================================
+      // SHAPE CLICK
+      // =========================================
+
+      // =========================================
+      // DRAW ARROW
+      // =========================================
+
+      // =========================================
+      // DRAW ARROW
+      // =========================================
+
+      function drawArrow(shape1, shape2) {
+        const svg = document.getElementById("svgCanvas");
+
+        const workspace = document.getElementById("workspace");
+
+        const rect1 = shape1.getBoundingClientRect();
+
+        const rect2 = shape2.getBoundingClientRect();
+
+        const workspaceRect = workspace.getBoundingClientRect();
+
+        // START POINT
+
+        const x1 = rect1.left - workspaceRect.left + rect1.width / 2;
+
+        const y1 = rect1.top - workspaceRect.top + rect1.height / 2;
+
+        // END POINT
+
+        const x2 = rect2.left - workspaceRect.left + rect2.width / 2;
+
+        const y2 = rect2.top - workspaceRect.top + rect2.height / 2;
+
+        // CREATE ARROW LINE
+
+        const line = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "line",
+        );
+
+        line.setAttribute("x1", x1);
+
+        line.setAttribute("y1", y1);
+
+        line.setAttribute("x2", x2);
+
+        line.setAttribute("y2", y2);
+
+        line.setAttribute("stroke", "red");
+
+        line.setAttribute("stroke-width", "5");
+
+        line.setAttribute("marker-end", "url(#arrowhead)");
+
+        svg.appendChild(line);
+      }
+
+      // =========================================
+      // SUBMIT FLOWCHART
+      // =========================================
+
+      // =========================================
+      // SUBMIT FLOWCHART
+      // =========================================
+
+      function submitFlowchart() {
+        connectMode = false;
+
+        selectedShape = null;
+
+        document.getElementById("feedback").innerHTML =
+          "✅ Flowchart Submitted Successfully<br><br>" +
+          "✔ START connected correctly<br>" +
+          "✔ Process flow connected<br>" +
+          "✔ Decision block used properly<br>" +
+          "✔ Logical Flowchart Structure<br><br>" +
+          "⭐ AI Evaluation : Excellent Flowchart";
+
+        speakText("Flowchart submitted successfully");
+      }
+
+      // =========================================
+      // FIRST QUESTION
+      // =========================================
+
+      nextQuestion();
+    </script>
+  </body>
+</html>

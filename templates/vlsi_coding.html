@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+  <head>
+    <title>VLSI Coding Round</title>
+
+    <style>
+      body {
+        background: #111;
+        color: white;
+        font-family: Arial;
+        text-align: center;
+      }
+
+      #timer {
+        color: red;
+        font-size: 40px;
+      }
+
+      textarea {
+        width: 80%;
+        height: 300px;
+
+        background: black;
+        color: lime;
+
+        font-size: 18px;
+      }
+
+      button {
+        padding: 10px 20px;
+        font-size: 18px;
+        margin-top: 20px;
+      }
+
+      #output {
+        margin-top: 20px;
+        color: cyan;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>VLSI Verilog Coding</h1>
+
+    <h2 id="timer">15:00</h2>
+
+    <h2 id="question">Loading Question...</h2>
+
+    <textarea id="codeBox"></textarea>
+
+    <br />
+
+    <button onclick="checkCode()">Submit Code</button>
+
+    <div id="output"></div>
+
+    <script>
+      let currentQuestion;
+
+      // ====================================
+      // LOAD VERILOG QUESTION
+      // ====================================
+
+      fetch("/get_verilog_question")
+        .then((response) => response.json())
+
+        .then((data) => {
+          console.log(data);
+
+          currentQuestion = data;
+
+          document.getElementById("question").innerHTML = data.question;
+        })
+
+        .catch((error) => {
+          console.log(error);
+
+          document.getElementById("question").innerHTML =
+            "Question Loading Failed";
+        });
+
+      // ====================================
+      // TIMER
+      // ====================================
+
+      let timeLeft = 900;
+
+      let timer = setInterval(function () {
+        let minutes = Math.floor(timeLeft / 60);
+
+        let seconds = timeLeft % 60;
+
+        if (seconds < 10) {
+          seconds = "0" + seconds;
+        }
+
+        document.getElementById("timer").innerHTML = minutes + ":" + seconds;
+
+        timeLeft--;
+
+        if (timeLeft < 0) {
+          clearInterval(timer);
+
+          alert("Time Up!");
+
+          checkCode();
+        }
+      }, 1000);
+
+      // ====================================
+      // CHECK CODE
+      // ====================================
+
+      function checkCode() {
+        let userCode = document.getElementById("codeBox").value;
+
+        fetch("/check_verilog_code", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            user_code: userCode,
+
+            correct_code: currentQuestion.answer,
+          }),
+        })
+          .then((response) => response.json())
+
+          .then((data) => {
+            document.getElementById("output").innerHTML =
+              "<h2>" +
+              data.result +
+              "</h2>" +
+              "<h3>Correct Code:</h3>" +
+              "<pre>" +
+              data.correct_code +
+              "</pre>";
+          });
+      }
+    </script>
+  </body>
+</html>

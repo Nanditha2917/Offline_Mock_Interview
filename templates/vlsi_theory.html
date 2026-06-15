@@ -1,0 +1,271 @@
+<!doctype html>
+<html>
+  <head>
+    <title>AI Voice VLSI Interview</title>
+
+    <style>
+      body {
+        background: #111;
+        color: white;
+        font-family: Arial;
+        text-align: center;
+      }
+
+      .container {
+        width: 90%;
+        margin: auto;
+        margin-top: 30px;
+      }
+
+      #questionBox {
+        width: 80%;
+
+        margin: auto;
+
+        padding: 20px;
+
+        border: 2px solid cyan;
+
+        border-radius: 10px;
+
+        font-size: 25px;
+
+        background: #1e1e1e;
+      }
+
+      #feedbackBox {
+        width: 80%;
+
+        margin: auto;
+
+        margin-top: 20px;
+
+        padding: 20px;
+
+        border: 2px solid lime;
+
+        border-radius: 10px;
+
+        background: #1e1e1e;
+      }
+
+      #answerText {
+        font-size: 22px;
+
+        color: yellow;
+      }
+
+      button {
+        margin-top: 20px;
+
+        padding: 12px 25px;
+
+        font-size: 18px;
+
+        border: none;
+
+        border-radius: 10px;
+
+        cursor: pointer;
+      }
+
+      .startBtn {
+        background: cyan;
+      }
+
+      .nextBtn {
+        background: orange;
+      }
+
+      #timer {
+        font-size: 30px;
+
+        color: red;
+
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>AI Voice VLSI Interview</h1>
+
+      <div id="timer">60</div>
+
+      <br />
+
+      <div id="questionBox">Loading VLSI Question...</div>
+
+      <br />
+
+      <button class="startBtn" onclick="startAnswer()">🎤 Start Answer</button>
+
+      <button class="nextBtn" onclick="nextQuestion()">➡ Next Question</button>
+
+      <h2>Your Answer</h2>
+
+      <p id="answerText"></p>
+
+      <div id="feedbackBox">
+        <h2>AI Evaluation</h2>
+
+        <p id="feedback"></p>
+      </div>
+    </div>
+
+    <script>
+      let currentQuestion = "";
+
+      let recognition;
+
+      let timer;
+
+      let timeLeft = 60;
+
+      // =========================================
+      // SPEAK
+      // =========================================
+
+      function speakText(text) {
+        window.speechSynthesis.cancel();
+
+        const speech = new SpeechSynthesisUtterance(text);
+
+        speech.lang = "en-US";
+
+        speech.rate = 1;
+
+        window.speechSynthesis.speak(speech);
+      }
+
+      // =========================================
+      // TIMER
+      // =========================================
+
+      function startTimer() {
+        clearInterval(timer);
+
+        timeLeft = 60;
+
+        document.getElementById("timer").innerHTML = timeLeft;
+
+        timer = setInterval(() => {
+          timeLeft--;
+
+          document.getElementById("timer").innerHTML = timeLeft;
+
+          if (timeLeft <= 0) {
+            clearInterval(timer);
+
+            if (recognition) {
+              recognition.stop();
+            }
+
+            const userAnswer = document.getElementById("answerText").innerHTML;
+
+            if (userAnswer.trim() !== "") {
+              evaluateAnswer(userAnswer);
+            } else {
+              document.getElementById("feedback").innerHTML =
+                "❌ No Answer Given<br><br>" +
+                "<b>Correct Answer:</b><br>" +
+                currentQuestion.answer;
+
+              speakText(currentQuestion.answer);
+            }
+
+            document.getElementById("feedback").innerHTML +=
+              "<br><br><b>Click Next Question</b>";
+          }
+        }, 1000);
+      }
+
+      // =========================================
+      // NEXT QUESTION
+      // =========================================
+
+      function nextQuestion() {
+        clearInterval(timer);
+
+        fetch("/get_vlsi_question")
+          .then((res) => res.json())
+
+          .then((data) => {
+            currentQuestion = data;
+
+            document.getElementById("questionBox").innerHTML = data.question;
+
+            document.getElementById("answerText").innerHTML = "";
+
+            document.getElementById("feedback").innerHTML = "";
+
+            speakText(data.question);
+
+            startTimer();
+          });
+      }
+
+      // =========================================
+      // START ANSWER
+      // =========================================
+
+      function startAnswer() {
+        recognition = new webkitSpeechRecognition();
+
+        recognition.lang = "en-US";
+
+        recognition.start();
+
+        recognition.onstart = function () {
+          alert("Speak your answer now...");
+        };
+
+        recognition.onresult = function (event) {
+          const answer = event.results[0][0].transcript;
+
+          document.getElementById("answerText").innerHTML = answer;
+
+          evaluateAnswer(answer);
+        };
+      }
+
+      // =========================================
+      // EVALUATE
+      // =========================================
+
+      function evaluateAnswer(answer) {
+        fetch("/check_vlsi_answer", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            user_answer: answer,
+
+            correct_answer: currentQuestion.answer,
+          }),
+        })
+          .then((res) => res.json())
+
+          .then((data) => {
+            document.getElementById("feedback").innerHTML =
+              "✅ " +
+              data.result +
+              "<br><br><b>Correct Answer:</b><br>" +
+              data.correct_answer;
+
+            speakText(data.correct_answer);
+          });
+      }
+
+      // =========================================
+      // FIRST QUESTION
+      // =========================================
+
+      nextQuestion();
+    </script>
+  </body>
+</html>

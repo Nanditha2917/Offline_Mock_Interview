@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Offline AI Mock Interview</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Offline AI Powered Mock Interview</h1>
+
+      <form id="interviewForm">
+        <input type="text" placeholder="Enter Name" required />
+
+        <input type="file" required />
+
+        <select id="domainSelect">
+          <option value="software">Software</option>
+
+          <option value="hardware">Hardware</option>
+        </select>
+
+        <button type="submit">Start Interview</button>
+      </form>
+    </div>
+
+    <script>
+      document
+        .querySelector("#interviewForm")
+
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          let domain = document.querySelector("#domainSelect").value;
+
+          console.log(domain);
+
+          // SOFTWARE
+
+          if (domain === "software") {
+            window.location.href = "/dashboard";
+          }
+
+          // HARDWARE
+          else if (domain === "hardware") {
+            window.location.href = "/hardware_dashboard";
+          }
+        });
+    </script>
+  </body>
+</html>

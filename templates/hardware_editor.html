@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Hardware Simulation</title>
+
+    <style>
+      body {
+        background: #111;
+        color: white;
+        text-align: center;
+        font-family: Arial;
+      }
+
+      iframe {
+        width: 95%;
+        height: 700px;
+        border: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Hardware Simulation Round</h1>
+
+    <div id="questionBox">Loading Hardware Simulation Question...</div>
+
+    <br /><br />
+
+    <iframe src="https://wokwi.com/projects/new/arduino-uno"></iframe>
+
+    <script>
+      function speakText(text) {
+        const speech = new SpeechSynthesisUtterance(text);
+
+        speech.lang = "en-US";
+
+        window.speechSynthesis.speak(speech);
+      }
+
+      function loadQuestion() {
+        fetch("/get_hardware_simulation")
+          .then((res) => res.json())
+
+          .then((data) => {
+            const question =
+              "Question : " +
+              data.question +
+              " Difficulty : " +
+              data.difficulty;
+
+            document.getElementById("questionBox").innerHTML = question;
+
+            speakText(question);
+          });
+      }
+
+      loadQuestion();
+    </script>
+  </body>
+</html>

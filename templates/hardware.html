@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Hardware Interview</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>Hardware AI Interview</h1>
+
+      <div id="questionBox">Loading Question...</div>
+
+      <br />
+
+      <button onclick="startAnswer()">Start Answer</button>
+
+      <button onclick="nextQuestion()">Next Question</button>
+
+      <h2>Your Answer</h2>
+
+      <div id="answerText"></div>
+
+      <h2>AI Feedback</h2>
+
+      <div id="feedback"></div>
+    </div>
+
+    <script>
+      let currentQuestion = "";
+
+      function speakText(text) {
+        const speech = new SpeechSynthesisUtterance(text);
+
+        speech.lang = "en-US";
+
+        window.speechSynthesis.speak(speech);
+      }
+
+      function nextQuestion() {
+        fetch("/get_hardware_question")
+          .then((res) => res.json())
+
+          .then((data) => {
+            currentQuestion = data.question;
+
+            document.getElementById("questionBox").innerHTML = data.question;
+
+            document.getElementById("feedback").innerHTML = "";
+
+            speakText(data.question);
+          });
+      }
+
+      function startAnswer() {
+        const recognition = new webkitSpeechRecognition();
+
+        recognition.lang = "en-US";
+
+        recognition.start();
+
+        recognition.onresult = function (event) {
+          const answer = event.results[0][0].transcript;
+
+          document.getElementById("answerText").innerHTML = answer;
+
+          evaluate(answer);
+        };
+      }
+
+      function evaluate(answer) {
+        fetch("/evaluate_hardware", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            question: currentQuestion,
+            answer: answer,
+          }),
+        })
+          .then((res) => res.json())
+
+          .then((data) => {
+            document.getElementById("feedback").innerHTML = data.feedback;
+
+            speakText(data.feedback);
+          });
+      }
+
+      nextQuestion();
+    </script>
+  </body>
+</html>

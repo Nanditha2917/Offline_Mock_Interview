@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Result</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <h1 align="center">Final Report</h1>
+
+    <canvas id="chart"></canvas>
+
+    <script>
+      const ctx = document.getElementById("chart");
+
+      new Chart(ctx, {
+        type: "bar",
+
+        data: {
+          labels: ["Technical", "Coding", "Aptitude", "HR"],
+
+          datasets: [
+            {
+              label: "Scores",
+
+              data: [80, 70, 90, 85],
+            },
+          ],
+        },
+      });
+    </script>
+  </body>
+</html>

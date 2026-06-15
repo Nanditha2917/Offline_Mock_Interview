@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Offline AI Mock Interview</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: #0b1120;
+        color: white;
+        font-family: Arial, sans-serif;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .header {
+        height: 70px;
+        background: #111827;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 25px;
+        border-bottom: 1px solid #1f2937;
+      }
+
+      .title {
+        font-size: 28px;
+        font-weight: bold;
+        color: #38bdf8;
+      }
+
+      .timer {
+        background: #ef4444;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-size: 20px;
+        font-weight: bold;
+      }
+
+      .container {
+        display: flex;
+        height: calc(100vh - 70px);
+      }
+
+      .question-section {
+        width: 30%;
+        background: #111827;
+        padding: 20px;
+        border-right: 1px solid #1f2937;
+        overflow-y: auto;
+      }
+
+      .question-card {
+        background: #1e293b;
+        padding: 20px;
+        border-radius: 15px;
+      }
+
+      .difficulty {
+        display: inline-block;
+        background: #22c55e;
+        padding: 6px 12px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        font-size: 14px;
+        font-weight: bold;
+      }
+
+      .editor-section {
+        width: 70%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #editor {
+        flex: 1;
+      }
+
+      .output-box {
+        background: black;
+        height: 180px;
+        padding: 15px;
+        overflow-y: auto;
+        border-top: 1px solid #1f2937;
+      }
+
+      #output {
+        color: #22c55e;
+        font-family: monospace;
+        white-space: pre-wrap;
+      }
+
+      .buttons {
+        height: 80px;
+        background: #111827;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        border-top: 1px solid #1f2937;
+      }
+
+      button {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: bold;
+      }
+
+      .submit-btn {
+        background: #22c55e;
+        color: white;
+      }
+
+      .next-btn {
+        background: #3b82f6;
+        color: white;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="header">
+      <div class="title">Offline AI Mock Interview</div>
+
+      <div class="timer" id="timer">15:00</div>
+    </div>
+
+    <div class="container">
+      <div class="question-section">
+        <div class="question-card">
+          <h2>Coding Question</h2>
+
+          <div class="difficulty" id="difficulty">Easy</div>
+
+          <div id="questionBox">Loading question...</div>
+        </div>
+      </div>
+
+      <div class="editor-section">
+        <div style="padding: 10px; background: #111827">
+          <select
+            id="languageSelect"
+            style="
+              padding: 10px;
+              background: #1e293b;
+              color: white;
+              border: none;
+              border-radius: 8px;
+              font-size: 16px;
+            "
+          >
+            <option value="python">Python</option>
+
+            <option value="javascript">JavaScript</option>
+
+            <option value="cpp">C++</option>
+
+            <option value="java">Java</option>
+
+            <option value="c">C</option>
+          </select>
+        </div>
+
+        <div id="editor"></div>
+
+        <div class="output-box">
+          <h3>Execution Output</h3>
+
+          <div id="output">Output will appear here...</div>
+        </div>
+
+        <div class="buttons">
+          <button class="submit-btn" onclick="submitCode()">Submit Code</button>
+
+          <button class="next-btn" onclick="nextQuestion()">
+            Next Question
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentQuestion = "";
+
+      let countdown;
+
+      let timeLeft = 15 * 60;
+
+      // =========================================
+      // TIMER
+      // =========================================
+
+      function startTimer() {
+        clearInterval(countdown);
+
+        const timer = document.getElementById("timer");
+
+        countdown = setInterval(() => {
+          let minutes = Math.floor(timeLeft / 60);
+
+          let seconds = timeLeft % 60;
+
+          seconds = seconds < 10 ? "0" + seconds : seconds;
+
+          timer.innerHTML = `${minutes}:${seconds}`;
+
+          timeLeft--;
+
+          // =====================================
+          // TIME UP
+          // =====================================
+
+          if (timeLeft < 0) {
+            clearInterval(countdown);
+
+            document.getElementById("output").innerHTML =
+              "⏰ Time Up!<br><br>" +
+              "Code Auto Submitted.<br><br>" +
+              "Please read output and click Next Question.";
+
+            submitCode();
+
+            speakText("Time Up. Code submitted");
+          }
+        }, 1000);
+      }
+
+      // =========================================
+      // VOICE
+      // =========================================
+
+      function speakText(text) {
+        window.speechSynthesis.cancel();
+
+        const speech = new SpeechSynthesisUtterance(text);
+
+        speech.lang = "en-US";
+
+        speech.rate = 1;
+
+        window.speechSynthesis.speak(speech);
+      }
+
+      // =========================================
+      // NEXT QUESTION
+      // =========================================
+
+      function nextQuestion() {
+        fetch("/get_coding_question")
+          .then((res) => res.json())
+
+          .then((data) => {
+            currentQuestion = data.title;
+
+            document.getElementById("questionBox").innerHTML = `
+
+    <h2 style="color:#38bdf8;">
+    ${data.title}
+    </h2>
+
+    <br>
+
+    <div style="
+    max-height:350px;
+    overflow-y:auto;
+    line-height:1.7;
+    ">
+
+    <p>
+
+    ${stripHTML(data.description)}
+
+    </p>
+
+    <br>
+
+    <b style="color:yellow;">
+    Sample Input:
+    </b>
+
+    <pre style="
+    background:black;
+    padding:10px;
+    border-radius:10px;
+    ">
+
+    ${data.sample_input}
+
+    </pre>
+
+    <br>
+
+    <b style="color:lime;">
+    Sample Output:
+    </b>
+
+    <pre style="
+    background:black;
+    padding:10px;
+    border-radius:10px;
+    ">
+
+    ${data.sample_output}
+
+    </pre>
+
+    <br>
+
+    ${
+      data.link && data.link !== "offline"
+        ? `
+
+      <a
+
+        href="${data.link}"
+
+        target="_blank"
+
+        style="
+        color:#38bdf8;
+        font-size:18px;
+        text-decoration:none;
+        font-weight:bold;
+        "
+
+      >
+
+      🔗 Open in LeetCode
+
+      </a>
+
+      `
+        : `
+
+      <p style="color:orange;">
+
+      Offline Question Mode
+
+      </p>
+
+      `
+    }
+
+    </div>
+    `;
+
+            document.getElementById("difficulty").innerHTML = data.difficulty;
+
+            document.getElementById("output").innerHTML =
+              "Output will appear here...";
+
+            timeLeft = 15 * 60;
+
+            clearInterval(countdown);
+
+            startTimer();
+
+            resetEditorCode();
+
+            speakText(data.title);
+          })
+
+          .catch((error) => {
+            console.log(error);
+          });
+      }
+
+      // =========================================
+      // REMOVE HTML TAGS
+      // =========================================
+
+      function stripHTML(html) {
+        let div = document.createElement("div");
+
+        div.innerHTML = html;
+
+        return div.textContent || div.innerText || "";
+      }
+
+      // =========================================
+      // MONACO
+      // =========================================
+
+      require.config({
+        paths: {
+          vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs",
+        },
+      });
+
+      require(["vs/editor/editor.main"], function () {
+        window.editor = monaco.editor.create(
+          document.getElementById("editor"),
+
+          {
+            value: `print("Hello World")`,
+
+            language: "python",
+
+            theme: "vs-dark",
+
+            fontSize: 18,
+
+            automaticLayout: true,
+          },
+        );
+
+        document
+          .getElementById("languageSelect")
+
+          .addEventListener("change", function () {
+            const lang = this.value;
+
+            monaco.editor.setModelLanguage(
+              editor.getModel(),
+
+              lang,
+            );
+
+            resetEditorCode();
+          });
+      });
+
+      // =========================================
+      // RESET CODE
+      // =========================================
+
+      function resetEditorCode() {
+        const lang = document.getElementById("languageSelect").value;
+
+        if (lang === "python") {
+          editor.setValue(`print("Hello World")`);
+        } else if (lang === "javascript") {
+          editor.setValue(`console.log("Hello World");`);
+        } else if (lang === "cpp") {
+          editor.setValue(
+            `#include <iostream>
+using namespace std;
+
+int main(){
+
+  cout << "Hello World";
+
+  return 0;
+}`,
+          );
+        } else if (lang === "java") {
+          editor.setValue(
+            `class Main {
+
+  public static void main(String[] args){
+
+    System.out.println("Hello World");
+
+  }
+
+}`,
+          );
+        } else if (lang === "c") {
+          editor.setValue(
+            `#include <stdio.h>
+
+int main(){
+
+  printf("Hello World");
+
+  return 0;
+
+}`,
+          );
+        }
+      }
+
+      // =========================================
+      // SUBMIT CODE
+      // =========================================
+
+      function submitCode() {
+        const code = editor.getValue();
+
+        const language = document.getElementById("languageSelect").value;
+
+        fetch("/run_code", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            code: code,
+
+            language: language,
+
+            question: currentQuestion,
+          }),
+        })
+          .then((res) => res.json())
+
+          .then((data) => {
+            document.getElementById("output").innerHTML = data.output;
+
+            speakText("Code Executed Successfully");
+          })
+
+          .catch((error) => {
+            console.log(error);
+          });
+      }
+
+      // =========================================
+      // FIRST QUESTION
+      // =========================================
+
+      nextQuestion();
+    </script>
+  </body>
+</html>

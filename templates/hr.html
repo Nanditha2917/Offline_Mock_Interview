@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>AI HR Interview</title>
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: linear-gradient(to right, #0f172a, #111827);
+
+        font-family: Arial, sans-serif;
+
+        color: white;
+
+        overflow: hidden;
+      }
+
+      .header {
+        width: 100%;
+
+        height: 70px;
+
+        background: #111827;
+
+        display: flex;
+
+        justify-content: space-between;
+
+        align-items: center;
+
+        padding: 0px 30px;
+
+        border-bottom: 1px solid #1f2937;
+      }
+
+      .title {
+        font-size: 30px;
+
+        font-weight: bold;
+
+        color: #38bdf8;
+      }
+
+      .timer {
+        background: #ef4444;
+
+        padding: 10px 18px;
+
+        border-radius: 10px;
+
+        font-size: 22px;
+
+        font-weight: bold;
+      }
+
+      .container {
+        width: 85%;
+
+        margin: auto;
+
+        margin-top: 30px;
+
+        background: rgba(17, 24, 39, 0.95);
+
+        padding: 35px;
+
+        border-radius: 20px;
+
+        box-shadow: 0px 0px 25px rgba(0, 0, 0, 0.4);
+
+        text-align: center;
+      }
+
+      h1 {
+        color: #38bdf8;
+
+        font-size: 38px;
+
+        margin-bottom: 30px;
+      }
+
+      #questionBox {
+        background: #1e293b;
+
+        padding: 30px;
+
+        border-radius: 15px;
+
+        font-size: 28px;
+
+        line-height: 1.8;
+
+        color: #e2e8f0;
+
+        margin-bottom: 30px;
+      }
+
+      .button-section {
+        display: flex;
+
+        justify-content: center;
+
+        gap: 20px;
+
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 14px 28px;
+
+        border: none;
+
+        border-radius: 10px;
+
+        font-size: 16px;
+
+        font-weight: bold;
+
+        cursor: pointer;
+
+        transition: 0.3s;
+
+        color: white;
+      }
+
+      button:hover {
+        transform: scale(1.05);
+      }
+
+      .startBtn {
+        background: #22c55e;
+      }
+
+      .nextBtn {
+        background: #2563eb;
+      }
+
+      #voiceStatus {
+        margin-top: 20px;
+
+        font-size: 24px;
+
+        font-weight: bold;
+
+        color: #22c55e;
+      }
+
+      #answerBox {
+        margin-top: 25px;
+
+        background: #0f172a;
+
+        border: 2px solid #334155;
+
+        padding: 25px;
+
+        border-radius: 15px;
+
+        min-height: 120px;
+
+        font-size: 20px;
+
+        color: #38bdf8;
+
+        text-align: left;
+      }
+
+      #feedbackBox {
+        margin-top: 25px;
+
+        background: #111827;
+
+        border: 2px solid #22c55e;
+
+        padding: 25px;
+
+        border-radius: 15px;
+
+        min-height: 120px;
+
+        font-size: 18px;
+
+        color: white;
+
+        text-align: left;
+
+        line-height: 1.8;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="header">
+      <div class="title">AI HR Interview</div>
+
+      <div class="timer" id="timer">01:00</div>
+    </div>
+
+    <div class="container">
+      <h1>AI HR Interview Round</h1>
+
+      <div id="questionBox">Loading HR Question...</div>
+
+      <div class="button-section">
+        <button class="startBtn" onclick="startVoiceAnswer()">
+          Start Speaking
+        </button>
+
+        <button class="nextBtn" onclick="loadHRQuestion()">
+          Next Question
+        </button>
+      </div>
+
+      <div id="voiceStatus">🎤 Waiting for voice input...</div>
+
+      <div id="answerBox">Your spoken answer will appear here...</div>
+
+      <div id="feedbackBox">AI HR Evaluation will appear here...</div>
+    </div>
+
+    <script>
+      let recognition;
+
+      let currentQuestion = "";
+
+      let timer;
+
+      let timeLeft = 60;
+
+      // =====================================
+      // SPEAK
+      // =====================================
+
+      function speakText(text) {
+        window.speechSynthesis.cancel();
+
+        const speech = new SpeechSynthesisUtterance(text);
+
+        speech.lang = "en-US";
+
+        speech.rate = 1;
+
+        window.speechSynthesis.speak(speech);
+      }
+
+      // =====================================
+      // TIMER
+      // =====================================
+
+      function startTimer() {
+        clearInterval(timer);
+
+        timeLeft = 60;
+
+        const timerBox = document.getElementById("timer");
+
+        timer = setInterval(() => {
+          let minutes = Math.floor(timeLeft / 60);
+
+          let seconds = timeLeft % 60;
+
+          minutes = minutes < 10 ? "0" + minutes : minutes;
+
+          seconds = seconds < 10 ? "0" + seconds : seconds;
+
+          timerBox.innerHTML = `${minutes}:${seconds}`;
+
+          timeLeft--;
+
+          // =================================
+          // TIME UP
+          // =================================
+
+          if (timeLeft < 0) {
+            clearInterval(timer);
+
+            timerBox.innerHTML = "00:00";
+
+            if (recognition) {
+              recognition.stop();
+            }
+
+            const answer = document.getElementById("answerBox").innerHTML;
+
+            if (
+              answer.trim() !== "" &&
+              answer !== "Your spoken answer will appear here..."
+            ) {
+              evaluateHR(answer);
+            } else {
+              document.getElementById("feedbackBox").innerHTML =
+                "❌ No Answer Given<br><br>" + "Click Next Question";
+
+              speakText("No Answer Given");
+            }
+          }
+        }, 1000);
+      }
+
+      // =====================================
+      // LOAD QUESTION
+      // =====================================
+
+      function loadHRQuestion() {
+        clearInterval(timer);
+
+        window.speechSynthesis.cancel();
+
+        if (recognition) {
+          recognition.stop();
+        }
+
+        document.getElementById("questionBox").innerHTML =
+          "Loading HR Question...";
+
+        fetch("/get_hr_question")
+          .then((res) => res.json())
+
+          .then((data) => {
+            currentQuestion = data.question;
+
+            document.getElementById("questionBox").innerHTML = currentQuestion;
+
+            document.getElementById("answerBox").innerHTML =
+              "Your spoken answer will appear here...";
+
+            document.getElementById("feedbackBox").innerHTML =
+              "AI HR Evaluation will appear here...";
+
+            document.getElementById("voiceStatus").innerHTML =
+              "🎤 Waiting for voice input...";
+
+            startTimer();
+
+            setTimeout(() => {
+              speakText(currentQuestion);
+            }, 200);
+          })
+
+          .catch((error) => {
+            console.log(error);
+
+            document.getElementById("questionBox").innerHTML =
+              "Failed To Load HR Question";
+          });
+      }
+
+      // =====================================
+      // START SPEAKING
+      // =====================================
+
+      function startVoiceAnswer() {
+        const SpeechRecognition =
+          window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        recognition = new SpeechRecognition();
+
+        recognition.lang = "en-US";
+
+        recognition.continuous = false;
+
+        recognition.interimResults = false;
+
+        document.getElementById("voiceStatus").innerHTML = "🎤 Listening...";
+
+        recognition.start();
+
+        recognition.onresult = function (event) {
+          let transcript = event.results[0][0].transcript;
+
+          document.getElementById("answerBox").innerHTML = transcript;
+
+          document.getElementById("voiceStatus").innerHTML =
+            "✅ Answer Recorded";
+        };
+
+        recognition.onerror = function (event) {
+          console.log(event.error);
+
+          document.getElementById("voiceStatus").innerHTML =
+            "❌ Voice Recognition Error";
+        };
+      }
+
+      // =====================================
+      // EVALUATE HR
+      // =====================================
+
+      function evaluateHR(answer) {
+        document.getElementById("feedbackBox").innerHTML =
+          "⏳ Evaluating Answer...";
+
+        fetch("/hr_feedback", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            question: currentQuestion,
+
+            answer: answer,
+          }),
+        })
+          .then((res) => res.json())
+
+          .then((data) => {
+            if (data.feedback) {
+              document.getElementById("feedbackBox").innerHTML = data.feedback;
+
+              speakText("Evaluation completed");
+            } else {
+              document.getElementById("feedbackBox").innerHTML =
+                "❌ AI Server Not Running";
+            }
+          })
+
+          .catch((error) => {
+            console.log(error);
+
+            document.getElementById("feedbackBox").innerHTML =
+              "❌ Failed To Evaluate Answer";
+          });
+      }
+
+      // =====================================
+      // FIRST QUESTION
+      // =====================================
+
+      loadHRQuestion();
+    </script>
+  </body>
+</html>
